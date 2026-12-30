@@ -1,8 +1,15 @@
-# smc-throttle-guard
+# smc-throttle-guard: fix for kernel_task slowdown / PROCHOT throttling on Intel MacBooks
 
-A workaround for Intel MacBooks that randomly crawl to ~800 MHz because the **SMC's battery-current
-sensor is stuck** at a false reading just over its limit. The SMC then believes the battery is being
-overloaded and throttles the CPU and GPU, even though the Mac is cool and drawing little power.
+**MacBook suddenly extremely slow? `kernel_task` using 60–70 % CPU? CPU stuck at 800 MHz even when
+cool? `pmset -g therm` shows `CPU_Speed_Limit` 24 with no thermal warning? PROCHOT asserted?**
+This may be why, and this repo can check for it (read-only) and work around it.
+
+On some Intel MacBooks the **SMC's battery-current sensor gets stuck** at a false reading just over its
+limit. The SMC then believes the battery is being overloaded and throttles the Mac: it asserts
+**PROCHOT** (the CPU drops to ~800 MHz), tells macOS to cap the CPU and force it idle (that's the
+**kernel_task** load), and slows the discrete GPU. All of this while the Mac is cool, drawing little
+power, with nothing plugged in. It comes and goes "randomly", and a reinstall, SMC reset or new battery
+doesn't fix it.
 
 The **Smart guard** sits between the SMC and macOS. Every second it compares the SMC's sensor with the
 battery pack's own fuel gauge, and only when the limit comes from the stuck sensor does it keep the CPU
@@ -120,6 +127,38 @@ is the brief from the test Mac.
 | `app/` | Throttle Helper menu-bar app |
 | `tools/` | `smclog` (read SMC keys), `smckeyinfo`, `decode.py` (decode MSRDiag readout), `gpuload` (Metal benchmark) |
 | `re/` | read-only reverse-engineering helpers for kernel collections and the kernel |
+
+## FAQ (symptoms in other words)
+
+**kernel_task high CPU / kernel_task 70 % / Mac very slow for no reason?** `kernel_task` is where
+macOS's forced idle shows up when the CPU is being throttled. Usually that's real heat (dust, fans). If
+the Mac is cool and `pmset -g therm` shows a low `CPU_Speed_Limit` with "No thermal warning level has
+been recorded", the SMC is throttling for a non-thermal reason; this fault is one of them. Run
+`scripts/diagnose.sh`.
+
+**PROCHOT / BD PROCHOT asserted, CPU stuck at 0.8 GHz?** BD PROCHOT is the board's "slow down" line into
+the CPU. Tools like ThrottleStop or VoltageShift can clear it, but on these Macs macOS throttles a second
+time from the same SMC signal (speed cap, forced idle), so clearing PROCHOT alone isn't enough. The guard
+handles every layer, and only while the SMC's reason is fake.
+
+**"Randomly" slow, then fine again; only a full battery drain fixes it; worse after being in a bag?**
+The stuck sensor drifts around the SMC's 11 A limit, so the throttle turns on and off by itself.
+
+**Replaced the battery / reinstalled macOS / reset the SMC / Apple Diagnostics found nothing?** The fault
+is in the logic board's sense circuit, which those don't touch, and the reading is plausible enough to
+pass self-tests. The service brief in the app explains it for a repair shop.
+
+**Radeon / discrete GPU slow too?** The SMC slows it through a hardware line that can't be bypassed;
+the guard can switch to the Intel GPU while the fake limit lasts.
+
+**Plugging in the charger doesn't help?** Charging raises the battery voltage, so the SMC's (false)
+battery power still trips its power limit.
+
+**Is it for Apple Silicon?** No. Intel Macs only.
+
+Search terms: MacBook Pro 2018 2019 slow, kernel_task high CPU, kernel_task throttling, PROCHOT,
+BD PROCHOT, CPU throttled 800 MHz, CPU_Speed_Limit, CPU_Scheduler_Limit, SMC throttling, battery
+current sensor, IPBR, PLimit, X86PlatformPlugin, XCPM forced idle, Radeon Pro 555X 214 MHz.
 
 ## Contributing
 
