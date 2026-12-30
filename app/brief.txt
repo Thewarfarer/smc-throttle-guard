@@ -1,0 +1,25 @@
+Intel MacBook – random CPU/GPU throttling from a stuck SMC battery-current sensor – service brief
+
+Device: [model, e.g. MacBook Pro 15" 2018 (MacBookPro15,1)], macOS [version/build]
+
+Problem
+The Mac randomly becomes extremely slow (CPU stuck at ~800-1000 MHz, kernel_task / system CPU high,
+discrete GPU at its lowest clock). It happens on battery or charger, with nothing connected, and
+is cool when it happens. Reboots, SMC/NVRAM resets and reinstalling macOS do not fix it.
+
+Measurements during the fault (read-only tools from github.com/Thewarfarer/smc-throttle-guard)
+- CPU: PROCHOT asserted while cool; Intel limit-reasons register shows PROCHOT only
+- SMC battery-current sensor (key IPBR): [~10-12 A]
+- Battery pack fuel gauge (key B0AC): [~1-3 A]   <- the real current
+- SMC battery-current throttle zone PZ3: limit [11 A], throttle output 100
+- SMC battery-power throttle zone PZ4: limit [113.9 W], throttle output 100
+- SMC performance limit (PLimit): CPU [31] / GPU [15]
+
+Conclusion
+The SMC's battery-current sense path reads a near-constant false current just over its limit while
+the battery's own fuel gauge shows a light load. The SMC therefore asserts PROCHOT, sends a
+performance limit to macOS and throttles the GPU through its AC/DC line. The SMC is designed to
+trust this sensor (it fails safe), so the fault looks "random" as the reading drifts around the limit.
+
+Please check: the battery current-sense resistor and current-sense amplifier / charger IC monitor,
+their sense lines, and the battery connector.

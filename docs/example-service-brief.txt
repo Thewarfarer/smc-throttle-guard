@@ -1,0 +1,64 @@
+MacBook Pro 15" 2018 – random CPU throttling (PROCHOT) – service brief
+
+Device: MacBook Pro 15" 2018 (MacBookPro15,1), i7-8750H, Radeon Pro 555X
+macOS Sonoma 14.8.10 (fresh reinstall), T2 firmware 24P6010 (latest)
+
+Problem
+CPU randomly gets stuck at 800 MHz and the Mac becomes extremely slow. Happens even from a
+cold boot, on battery, with nothing connected. Sometimes clears on its own; sometimes only a
+full battery drain clears it. Reboots, SMC reset and a macOS reinstall do not fix it.
+
+Measured during the fault (CPU registers)
+- CPU at 800 MHz while only 39-41 C
+- PROCHOT asserted (core and package); Intel's limit-reasons register shows PROCHOT as the only reason
+- Power limits normal (PL1 100 W / PL2 125 W); battery healthy (607 cycles, 76% capacity,
+  balanced cells, no failure flag)
+- macOS records no thermal warning
+
+SMC sensor readings (read-only SMC logger)
+- SMC battery-current sensor IPBR is STUCK at ~9.3-12.4 A regardless of the real current:
+  it read 11.2-11.6 A while the battery gauge (IBAC) showed 1.1-1.2 A discharging, and 10.7 A while
+  charging at 3.2 A on the 86 W charger. Whole-system power PSTR was only 13-22 W.
+- The SMC battery-current throttle zone PZ3 has an 11 A limit. When the stuck reading drifts above
+  11 A, zone PZ3 then zone PZ4 (battery power, 113.9 W) ramp to 100 and the SMC PLimit goes to 31/15
+  (CPU/GPU): it asserts PROCHOT and sends PLimit to macOS. When it drifts below ~10.5 A it clears.
+  Logged: latch began 17:23:02 as IPBR rose to 11.2 A; cleared 17:27:22 as it fell to 9.8 A.
+  This explains the "random" onset and recovery.
+  Charger test: plugged in 17:18:43 (charging 3.2 A); the stuck reading dropped ~1 A to 10.1-10.5 A
+  and the throttle cleared at 17:20:44, but it re-latched 17:23:02-17:27:22 while still charging as
+  the reading crept back to 11.2 A. So the sensor has a ~10.5 A false offset with only a weak response
+  to real current. The clear 2 min after plug-in was most likely coincidental drift (it also clears on
+  battery, and re-latched while charging); the charger does not fix it.
+
+ROOT CAUSE (most likely): fault in the SMC battery-current sense path on the logic board (sense
+resistor, current-sense amplifier / charger IC monitor, or its sense lines / battery connector),
+producing a near-constant ~11 A false reading. Please check that circuit and the battery connector.
+
+Why the SMC doesn't catch this itself (and why Apple Diagnostics may miss it)
+- The SMC is designed to fail safe: if its battery-current sensor reports an overload it throttles,
+  rather than deciding which sensor to believe. A stuck-but-plausible reading (10-12 A, just over the
+  11 A limit) passes range checks for open/short faults.
+- Its fast current sensor and the battery's fuel gauge legitimately disagree during short load spikes
+  (the gauge reports a ~1 s average), so the SMC does not cross-check them.
+- The SMC's own derived values also follow the faulty sensor at times: right after boot its battery
+  current (IBAC) and system power (PSTR) read 10.79 A / ~115 W, matching the stuck sensor, while the
+  battery pack's own fuel gauge (B0AC/B0AV over SMBus) showed the real 0.9-2.5 A.
+- Measured comparison: battery fuel gauge B0AC 0.9-3.3 A (discharging or charging) vs SMC sensor IPBR
+  9.3-12.4 A, independent of the real current; battery cells 35-38 C; charger 86 W.
+
+GPU: during the fault the SMC also limits the discrete GPU (Radeon Pro 555X pinned at 214 MHz,
+~185 GFLOP/s vs 907 MHz / ~800 GFLOP/s healthy). This goes through a hardware AC/DC throttle line to the
+GPU, so it is not a macOS setting. Integrated GPU is unaffected (~713 GFLOP/s during the fault).
+
+Earlier conclusion: an external PROCHOT signal is being asserted while the CPU is cold, so the fault is
+in the logic board's power/sensing circuitry, not software or overheating.
+
+USB-C ports also show faults
+- Top-left: USB 3 devices connect only at USB 2 speed
+- Top-right: plug won't seat fully (obstruction or damage)
+- Bottom-left: kernel_task spikes when used
+- Bottom-right: only fully working port
+- DFU restore never completes (needs a left-side port)
+
+Please check: USB-C port controllers / charging circuit, the PROCHOT line and what drives it,
+the battery connector and sensor lines, and the top-right port (clean or replace).
