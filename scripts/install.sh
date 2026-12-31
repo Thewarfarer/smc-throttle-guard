@@ -5,7 +5,7 @@
 set -eu
 cd "${0:A:h}/.."
 [[ $EUID -eq 0 ]] || { echo "run with sudo"; exit 1; }
-[[ -d build/MSRDiag.kext && -x build/throttleguard && -d "build/Throttle Helper.app" ]] || { echo "run scripts/build.sh first"; exit 1; }
+[[ -d build/MSRDiag.kext && -x build/throttleguard && -d "build/Unthrottle.app" ]] || { echo "run scripts/build.sh first"; exit 1; }
 csrutil status | grep -q disabled || { echo "SIP is enabled. The unsigned kext can't load: disable SIP in Recovery (csrutil disable) first."; exit 1; }
 
 KEXT=/Library/Extensions/MSRDiag.kext
@@ -43,8 +43,8 @@ chown root:wheel $KEXT_DAEMON $GUARD_DAEMON && chmod 644 $KEXT_DAEMON $GUARD_DAE
 launchctl bootout system $GUARD_DAEMON 2>/dev/null || true
 launchctl bootstrap system $GUARD_DAEMON
 
-echo "app -> /Applications/Throttle Helper.app"
-rm -rf "/Applications/Throttle Helper.app" && cp -R "build/Throttle Helper.app" /Applications/
+echo "app -> /Applications/Unthrottle.app"
+rm -rf "/Applications/Throttle Helper.app" "/Applications/Unthrottle.app" && cp -R "build/Unthrottle.app" /Applications/  # also drops the pre-rename app
 
 echo "loading the kext (macOS will ask for approval the first time)"
 if kmutil load -p $KEXT 2>&1 | grep -q "not approved"; then
@@ -53,8 +53,8 @@ if kmutil load -p $KEXT 2>&1 | grep -q "not approved"; then
 NEXT STEPS
  1. System Settings > Privacy & Security: click "Allow" for the blocked system software (MSRDiag).
  2. Restart. The kext then loads at every boot and the Smart guard runs on its own.
- 3. Open "Throttle Helper" from Applications (tick "Open at login" in its menu if you like).
+ 3. Open "Unthrottle" from Applications (tick "Open at login" in its menu if you like).
 NEXT
 else
-  echo "kext loaded. Open \"Throttle Helper\" from Applications."
+  echo "kext loaded. Open \"Unthrottle\" from Applications."
 fi

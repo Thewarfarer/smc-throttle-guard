@@ -13,6 +13,6 @@ kmutil unload -b com.thewarfarer.MSRDiag 2>/dev/null
 rm -rf /Library/Extensions/MSRDiag.kext \
   /Library/LaunchDaemons/com.thewarfarer.msrdiag.plist /Library/LaunchDaemons/com.thewarfarer.throttleguard.plist \
   /Library/LaunchDaemons/com.thewarfarer.sficlear.plist /usr/local/libexec/throttleguard /usr/local/libexec/sficlear \
-  /var/run/throttleguard.status $P.igpu $P.gpuswitch $P.fi_verified "/Applications/Throttle Helper.app"
+  /var/run/throttleguard.status $P.igpu $P.gpuswitch $P.fi_verified "/Applications/Unthrottle.app" "/Applications/Throttle Helper.app"
 kmutil clear-staging 2>/dev/null
 echo "Removed. Restart, then re-enable SIP in Recovery: csrutil enable && csrutil authenticated-root enable"
