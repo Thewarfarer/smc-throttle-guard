@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds the MSRDiag kext, the throttleguard daemon, the tools and the Unthrottle app into build/.
+# Builds the MSRDiag kext, the throttleguard daemon, the tools and the KernelTask Smasher app into build/.
 # Runs the read-only diagnosis first and refuses to build if this Mac doesn't have the fault.
 #   scripts/build.sh [--force] [--check-seconds N]
 set -eu
@@ -60,12 +60,12 @@ clang -O2 -Wall -framework IOKit -o build/smclog tools/smclog.c
 clang -O2 -Wall -framework IOKit -o build/smckeyinfo tools/attrs.c
 clang -fobjc-arc -O2 -Wall -framework Metal -framework Foundation -o build/gpuload tools/gpuload.m
 
-echo "app: Unthrottle"
-A="build/Unthrottle.app"
+echo "app: KernelTask Smasher"
+A="build/KernelTask Smasher.app"
 rm -rf "$A" && mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
 cp app/Info.plist "$A/Contents/" && cp app/brief.txt app/AppIcon.icns build/throttleguard "$A/Contents/Resources/"
 clang -fobjc-arc -O2 -Wall -mmacosx-version-min=13.0 -framework Cocoa -framework ServiceManagement -framework IOKit \
-  -o "$A/Contents/MacOS/Unthrottle" app/main.m
+  -o "$A/Contents/MacOS/KernelTaskSmasher" app/main.m
 codesign -f -s - "$A"
 
 echo "\nBuilt into build/. Next: sudo scripts/install.sh (read README.md first)."

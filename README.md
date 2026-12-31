@@ -77,11 +77,11 @@ Requirements: Intel Mac, macOS 14 (Sonoma), Xcode command line tools (`xcode-sel
 
 ```sh
 scripts/build.sh          # runs the diagnosis first; refuses unless MATCH (override: --force)
-sudo scripts/install.sh   # kext, Smart guard daemon, Unthrottle app
+sudo scripts/install.sh   # kext, Smart guard daemon, KernelTask Smasher app
 ```
 
 Then approve **MSRDiag** in System Settings → Privacy & Security and restart. The kext and the guard
-start at every boot. Open **Unthrottle** (menu bar) to see what's happening:
+start at every boot. Open **KernelTask Smasher** (menu bar) to see what's happening:
 
 - ✅ *Running normally* · 🛡️ *Fake limit detected — CPU at full speed* · 🐢 *Throttled*
 - *Battery sensor X A · real Y A*: the stuck sensor next to the battery's real current
@@ -124,7 +124,7 @@ is the brief from the test Mac.
 | `scripts/build.sh`, `install.sh`, `uninstall.sh` | build (gated on the diagnosis), install, remove |
 | `kext/MSRDiag/` | kext: register readout, PROCHOT/HWP/forced-idle switches, 95 °C heat guard |
 | `guard/throttleguard.c` | root daemon: fake-vs-real decision, SFI clear, Intel GPU switching |
-| `app/` | Unthrottle menu-bar app |
+| `app/` | KernelTask Smasher menu-bar app |
 | `tools/` | `smclog` (read SMC keys), `smckeyinfo`, `decode.py` (decode MSRDiag readout), `gpuload` (Metal benchmark) |
 | `re/` | read-only reverse-engineering helpers for kernel collections and the kernel |
 

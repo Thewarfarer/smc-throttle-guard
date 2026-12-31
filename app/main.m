@@ -1,4 +1,4 @@
-// Unthrottle: menu-bar front end for the MSRDiag kext and the throttleguard daemon.
+// KernelTask Smasher: menu-bar front end for the MSRDiag kext and the throttleguard daemon.
 // Reads state without a password; anything that changes the system asks for the admin password.
 #import <Cocoa/Cocoa.h>
 #import <ServiceManagement/ServiceManagement.h>
@@ -201,7 +201,7 @@ static NSString *installPlist(NSString *tmp, NSString *dest)
     BOOL slow = k.ok && !bypassing && (k.prochotNow || k.mhz <= 1000);
     NSString *symbol = !k.ok ? @"questionmark.circle" : bypassing ? @"checkmark.shield" : slow ? @"tortoise.fill" : @"speedometer";
     NSStatusBarButton *b = self.item.button;
-    b.image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:@"Unthrottle"];
+    b.image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:@"KernelTask Smasher"];
     b.title = k.ok ? [NSString stringWithFormat:@" %.1fG", k.mhz / 1000.0] : @"";
 }
 
