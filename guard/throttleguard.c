@@ -164,6 +164,21 @@ static void bypass(int on)
     set_switch("debug.msrdiag_fi_block", on && fi_allowed());
 }
 
+// Reads back the kext's switches: 1 if every override we want is on. Fails (0) while the kext is not loaded
+// yet, which happens at boot when the guard starts before the kext loader daemon finishes.
+static int bypass_active(void)
+{
+    int bd = 0, hwp = 0, fi = 0;
+    size_t len = sizeof(int);
+    if (sysctlbyname("debug.msrdiag_bdprochot_off", &bd, &len, NULL, 0) != 0)
+        return 0;
+    len = sizeof(int);
+    sysctlbyname("debug.msrdiag_hwp_max", &hwp, &len, NULL, 0);
+    len = sizeof(int);
+    sysctlbyname("debug.msrdiag_fi_block", &fi, &len, NULL, 0);
+    return bd && hwp && (fi || !fi_allowed());
+}
+
 static void sfi_clear(void)
 {
     for (int c = 1; c < 32; c++) {
@@ -243,6 +258,18 @@ int main(int argc, char **argv)
             if (!dry)
                 bypass(0);
         }
+        // The kext may load after we engaged, or drop the overrides when its heat guard trips; keep re-applying.
+        int active = !dry && engaged && bypass_active();
+        if (!dry && engaged && !active && !tripped) {
+            bypass(1);
+            active = bypass_active();
+            if (log && active) {
+                char t[32];
+                stamp(t, sizeof(t));
+                fprintf(log, "%s overrides re-applied (kext was not taking them)\n", t);
+                fflush(log);
+            }
+        }
         if (engaged && !dry)
             sfi_clear();
         gpu_lim_s = engaged && pl.gpuPLimit > 0 ? gpu_lim_s + 1 : 0;
@@ -271,8 +298,8 @@ int main(int argc, char **argv)
         }
         FILE *st = fopen("/var/run/throttleguard.status.tmp", "w");
         if (st) {
-            fprintf(st, "time=%s\nengaged=%d\nigpu_switched=%d\ngpu_plimit=%u\ncpu_c=%.0f\nheat_guard=%d\nplimit=%u\nsensor_a=%.2f\ngauge_a=%.2f\nsystem_w=%.1f\nbattery_c=%.1f\nverdict=%s\n",
-                    ts, engaged, saved_gpuswitch >= 0, pl.gpuPLimit, cpu_c, tripped, plim, sensor, gauge, system, batt, why);
+            fprintf(st, "time=%s\nengaged=%d\noverrides=%d\nigpu_switched=%d\ngpu_plimit=%u\ncpu_c=%.0f\nheat_guard=%d\nplimit=%u\nsensor_a=%.2f\ngauge_a=%.2f\nsystem_w=%.1f\nbattery_c=%.1f\nverdict=%s\n",
+                    ts, engaged, active, saved_gpuswitch >= 0, pl.gpuPLimit, cpu_c, tripped, plim, sensor, gauge, system, batt, why);
             fclose(st);
             rename("/var/run/throttleguard.status.tmp", "/var/run/throttleguard.status");
         }
